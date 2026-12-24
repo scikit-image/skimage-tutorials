@@ -6,7 +6,7 @@ The script currently does not check for specified optional requirements, e.g.
 
 import sys
 import os
-from packaging.version import parse
+from packaging.requirements import Requirement
 
 if sys.version_info.major < 3:
     print('[!] You are running an old version of Python. '
@@ -17,24 +17,26 @@ if sys.version_info.major < 3:
 with open(os.path.join(os.path.dirname(__file__), 'requirements.txt')) as f:
     reqs = f.readlines()
 
-reqs = [(pkg, ver) for (pkg, _, ver) in
-        (req.split() for req in reqs if req.strip())]
+reqs = [Requirement(req.strip()) for req in reqs if req.strip()]
 
 pkg_names = {
-    'scikit-image[data]': 'skimage',
+    'line-profiler': 'line_profiler',
+    'pywavelets': 'pywt',
     'scikit-image': 'skimage',
     'scikit-learn': 'sklearn'
 }
 
-for (pkg, version_wanted) in reqs:
+for req in reqs:
+    pkg = req.name
     module_name = pkg_names.get(pkg, pkg)
     try:
         m = __import__(module_name)
         version_installed = m.__version__
-        if parse(version_wanted) > parse(version_installed):
+        if req.specifier and not req.specifier.contains(
+                version_installed, prereleases=True):
             status = 'X'
         else:
-            status = '✓'
+            status = 'OK'
     except ImportError as e:
         m = None
         if (pkg != 'numpy' and 'numpy' in str(e)):
